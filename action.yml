@@ -52,11 +52,16 @@ runs:
 
       echo "Using context: $CONTEXT"
 
-      # Ensure Dockerfile exists within the resolved context
-      if [ -n "${{ inputs.dockerfile }}" ]; then
+      # Ensure Dockerfile exists within the resolved context.
+      # Reference the raw content via the INPUT_DOCKERFILE env var instead of
+      # interpolating ${{ inputs.dockerfile }} directly into the shell script:
+      # the content contains double quotes (e.g. CMD ["sh","/start.sh"]) that
+      # would otherwise break out of the surrounding echo "..." string and get
+      # stripped, corrupting the JSON exec form into CMD [sh,/start.sh].
+      if [ -n "$INPUT_DOCKERFILE" ]; then
         echo "Using Dockerfile from input"
         mkdir -p "$CONTEXT"
-        echo "${{ inputs.dockerfile }}" > "$CONTEXT/Dockerfile"
+        printf '%s\n' "$INPUT_DOCKERFILE" > "$CONTEXT/Dockerfile"
       elif [ -f "$CONTEXT/Dockerfile" ]; then
         echo "Using existing Dockerfile at $CONTEXT/Dockerfile"
       else
